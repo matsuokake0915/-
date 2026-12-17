@@ -161,6 +161,7 @@ window.addToday=()=>{
  save({schedules:[...keep,{id:"o"+Date.now(),name,time,days:[],date:today(),items}]});
  $("n2").value="";$("i2").value="";$("t2").value="";
  const o=$("ok2");o.textContent="今日の予定に追加しました";setTimeout(()=>o.textContent="",2500)};
+window.sendFree=()=>msg($("free").value.trim());
 window.testSound=()=>{if(actx){actx.resume();chime(2)}};
 function unlock(){
  if(isParent)return;
@@ -268,7 +269,7 @@ function render(){
   <div class="card"><h3>こどもの画面に呼びかけ</h3>
   <select id="from" style="margin-bottom:10px"><option>ママ</option><option>パパ</option></select>
   <div class="chips"><button class="chip" onclick="msg('そろそろ じゅんびしてね')">そろそろ準備してね</button><button class="chip" onclick="msg('かぎを わすれずに')">かぎを忘れずに</button><button class="chip" onclick="msg('いってらっしゃい')">いってらっしゃい</button></div>
-  <div class="row"><input id="free" placeholder="ひとことメッセージ"><button class="btn" onclick="msg($('free').value.trim())">送る</button></div><div class="mut" id="ok" style="margin-top:6px;min-height:18px"></div></div>
+  <div class="row"><input id="free" placeholder="ひとことメッセージ"><button class="btn" onclick="sendFree()">送る</button></div><div class="mut" id="ok" style="margin-top:6px;min-height:18px"></div></div>
   <div class="card"><h3>今日だけの予定（すぐ反映）</h3>
   <div class="row"><input id="n2" placeholder="名前（例：歯医者）" style="flex:2"><input id="t2" type="time" style="flex:1"></div>
   <input id="i2" placeholder="持ち物（読点かスペースで区切る）" style="margin-top:8px">
