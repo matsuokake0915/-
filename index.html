@@ -55,6 +55,8 @@ button{cursor:pointer}
 .hero .lab{color:var(--mut);font-size:14px}
 .hero>div:last-child{min-width:0;flex:1}
 .hero .nm{font-size:32px;font-weight:700;line-height:1.2;margin:2px 0 4px;overflow-wrap:anywhere}
+.hero .rest{font-size:16px;color:var(--ac);margin:2px 0}
+.hero .rest b{font-size:30px;font-weight:700}
 .hero .at{font-size:15px;color:var(--mut)}
 .sec{font-size:14px;color:var(--mut);margin:16px 4px 8px;display:flex;justify-content:space-between}
 .items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -75,6 +77,12 @@ button{cursor:pointer}
 
 .snd{display:block;width:100%;margin:0 0 8px;padding:10px;border-radius:14px;border:1px dashed var(--ac);background:var(--acbg);color:var(--acd);font-size:15px;font-weight:600;text-align:center}
 .snd.on{width:auto;display:inline-block;border:none;padding:3px 10px;font-size:12px;margin:0 0 4px}
+.out{background:var(--card);border:1px solid var(--bd);border-radius:var(--r);padding:12px 14px;margin:8px 0 10px}
+.out .nm2{font-size:22px;font-weight:700}
+.out .lab{font-size:13px;color:var(--mut)}
+.back{width:100%;margin:0 0 12px;padding:20px;border-radius:var(--r);border:none;background:var(--ac);color:#fff;font-size:24px;font-weight:700}
+.back:active{transform:scale(.98)}
+.tags{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
 /* ---------- parent ---------- */
 h1{font-size:22px;margin:0 0 2px}
 .sub{color:var(--mut);font-size:14px;margin:0 0 16px}
@@ -118,7 +126,7 @@ const isParent=location.hash==="#parent";
 const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,"0");
 const DN=["日","月","火","水","木","金","土"];
-let D={schedules:[],message:null,checks:{},departed:{}};
+let D={schedules:[],message:null,checks:{},departed:{},returned:{}};
 let spoken=null,first=true;
 const save=p=>setDoc(ref,p,{merge:true});
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
@@ -126,7 +134,7 @@ const mins=t=>{const[h,m]=t.split(":").map(Number);return h*60+m};
 const nowMin=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
 const nowStr=()=>{const d=new Date();return pad(d.getHours())+":"+pad(d.getMinutes())};
 const key=s=>today()+"_"+s.id;
-const todays=()=>(D.schedules||[]).filter(s=>s.days.includes(new Date().getDay())).sort((a,b)=>mins(a.time)-mins(b.time));
+const todays=()=>(D.schedules||[]).filter(s=>s.date?s.date===today():s.days.includes(new Date().getDay())).sort((a,b)=>mins(a.time)-mins(b.time));
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const ICONS=[[/ふでばこ|筆箱|えんぴつ|鉛筆/,"✏️"],[/がくふ|楽譜|ピアノ本/,"🎼"],[/ノート|ちょう|帳|ドリル|テキスト|本|ほん/,"📓"],[/みず|水筒|すいとう|おちゃ|お茶|ドリンク/,"🥤"],[/かさ|傘/,"☂️"],[/かぎ|鍵|キー/,"🔑"],[/タオル|たおる/,"🧣"],[/みずぎ|水着|キャップ|ゴーグル/,"🩱"],[/ぼうし|帽子/,"🧢"],[/くつ|靴|シューズ|うわばき|上履き/,"👟"],[/ふく|服|ウェア|どうぎ|道着|ユニフォーム/,"👕"],[/おかね|お金|さいふ|財布|月謝/,"👛"],[/スマホ|けいたい|携帯|でんわ/,"📱"],[/かばん|バッグ|リュック|カバン/,"🎒"],[/ラケット|ボール|グローブ/,"⚽"],[/ギター|バイオリン|ふえ|笛|リコーダー|楽器/,"🎻"]];
 const icon=t=>{for(const[r,e]of ICONS)if(r.test(t))return e;return"🎒"};
@@ -143,6 +151,16 @@ function sndUI(){
   :st==="stop"?`<button class="snd">🔕 音が止まっているよ。タッチしてね</button>`
   :`<button class="snd">🔔 1回タッチして、音をONにしてね</button>`}
 window.dismissMsg=()=>{try{localStorage.setItem("dis",String(D.message.at))}catch(e){}render()};
+window.back=()=>{const v={};todays().forEach(x=>{if((D.departed||{})[key(x)]&&!(D.returned||{})[key(x)])v[key(x)]=nowStr()});if(!Object.keys(v).length)return;D.returned={...D.returned,...v};render();save({returned:v})};
+window.addToday=()=>{
+ const name=$("n2").value.trim(),time=$("t2").value;
+ const items=$("i2").value.split(/[,、\s]+/).filter(Boolean);
+ if(!name||!time){$("err2").textContent="名前と時刻を入れてください";return}
+ $("err2").textContent="";
+ const keep=(D.schedules||[]).filter(x=>!x.date||x.date>=today());
+ save({schedules:[...keep,{id:"o"+Date.now(),name,time,days:[],date:today(),items}]});
+ $("n2").value="";$("i2").value="";$("t2").value="";
+ const o=$("ok2");o.textContent="今日の予定に追加しました";setTimeout(()=>o.textContent="",2500)};
 window.testSound=()=>{if(actx){actx.resume();chime(2)}};
 function unlock(){
  if(isParent)return;
@@ -194,26 +212,32 @@ window.add=()=>{
  save({schedules:[...D.schedules,{id:"s"+Date.now(),name,time,days,items}]});
  $("n").value="";$("i").value="";document.querySelectorAll(".days input").forEach(x=>x.checked=false)};
 
+const fmt=l=>l>=60?`${Math.floor(l/60)}時間${l%60?l%60+"分":""}`:`${l}分`;
 function ring(left){
  const C=2*Math.PI*54,total=60,frac=Math.max(0,Math.min(1,left/total));
  const soon=left<=10;
  return`<div class="ring ${soon?"soon":""}"><svg width="128" height="128" viewBox="0 0 128 128"><circle class="bg" cx="64" cy="64" r="54" fill="none" stroke-width="12"/><circle class="fg" cx="64" cy="64" r="54" fill="none" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C*(1-frac)).toFixed(1)}"/></svg>
- <div class="num">${left>0?`<b>${left}</b><span>分</span>`:`<b style="font-size:28px">出発</b>`}</div></div>`}
+ <div class="num">${left>=60?`<b>${Math.floor(left/60)}</b><span>時間</span>`:left>0?`<b>${left}</b><span>分</span>`:`<b style="font-size:28px">出発</b>`}</div></div>`}
 
 function childView(){
- const d=new Date(),ts=todays(),s=ts.find(x=>!(D.departed||{})[key(x)]);
+ const d=new Date(),ts=todays(),dp=x=>(D.departed||{})[key(x)],rt=x=>(D.returned||{})[key(x)];
+ const s=ts.find(x=>!dp(x)),out=ts.filter(x=>dp(x)&&!rt(x));
  let h=`<div class="top"><span class="clock">${pad(d.getHours())}:${pad(d.getMinutes())}</span><span class="date">${d.getMonth()+1}月${d.getDate()}日（${DN[d.getDay()]}）</span></div>`;
  if(D.message&&Date.now()-D.message.at<30*60*1000&&localStorage.getItem("dis")!==String(D.message.at))h+=`<div class="msg" onclick="dismissMsg()"><span style="font-size:30px">💌</span><div style="flex:1"><small>${esc(D.message.from)}より</small>${esc(D.message.text)}</div><span style="font-size:12px;opacity:.7;white-space:nowrap">タッチで消す</span></div>`;
+ if(!out.length&&ts.some(x=>rt(x)&&nowMin()>=mins(rt(x))&&nowMin()-mins(rt(x))<10))h+=`<div class="msg"><span style="font-size:30px">🏠</span><div>おかえりなさい！</div></div>`;
  if(ts.length){
-  h+=`<div class="today"><h2>本日のスケジュール</h2>`+ts.map(x=>{const dep=(D.departed||{})[key(x)],cur=s&&x.id===s.id;
-   return`<div class="trow ${dep?"done":cur?"now":""}"><span class="tm">${x.time}</span><span class="tn">${esc(x.name)}</span><span class="tg">${dep?"出発済み":cur?"次の予定":"このあと"}</span></div>`}).join("")+`</div>`}
+  h+=`<div class="today"><h2>本日のスケジュール</h2>`+ts.map(x=>{const cur=s&&x.id===s.id;
+   return`<div class="trow ${dp(x)?"done":cur?"now":""}"><span class="tm">${x.time}</span><span class="tn">${esc(x.name)}</span><span class="tg">${rt(x)?"帰宅済み":dp(x)?"お出かけ中":cur?"次の予定":"このあと"}</span></div>`}).join("")+`</div>`}
+ if(out.length){
+  h+=`<div class="out"><div class="lab">お出かけ中</div><div class="nm2">${esc(out.map(x=>x.name).join("、"))}</div><div class="mut">${dp(out[0])} に出発</div></div><button class="back" onclick="back()">ただいま！</button>`}
  if(!s){
-  h+=ts.length?`<div class="bye"><div class="em">👋</div><p>行ってらっしゃい！</p><small>気をつけてね</small></div>`
+  if(out.length)return h+`<div class="hint">帰ってきたら「ただいま」を押してね</div>`;
+  h+=ts.length?`<div class="bye"><div class="em">🏠</div><p>今日もおつかれさま</p><small>ゆっくり休んでね</small></div>`
         :`<div class="bye"><div class="em">🏠</div><p>今日は予定がないよ</p><small>ゆっくり過ごしてね</small></div>`;
   return h}
  const k=key(s),left=mins(s.time)-nowMin(),ch=new Set((D.checks||{})[k]||[]);
  const n=s.items.length,all=n>0&&ch.size>=n;
- h+=`<div class="hero">${ring(left)}<div><div class="lab">次の予定</div><div class="nm" style="${s.name.length>7?"font-size:24px":""}">${esc(s.name)}</div><div class="at">${s.time} に出発</div></div></div>`;
+ h+=`<div class="hero">${ring(left)}<div><div class="lab">次の予定</div><div class="nm" style="${s.name.length>7?"font-size:24px":""}">${esc(s.name)}</div><div class="rest">${left>0?`あと <b>${fmt(left)}</b>`:`<b>出発の時間だよ</b>`}</div><div class="at">${s.time} に出発</div></div></div>`;
  if(n){
   h+=`<div class="sec"><span>持ち物</span><span>${ch.size} / ${n}</span></div><div class="items">`;
   s.items.forEach((t,i)=>{const on=ch.has(i);h+=`<button class="it ${on?"on":""}" onclick="tog('${k}',${i})"><span class="ck">✓</span><span class="ic">${icon(t)}</span>${esc(t)}</button>`});
@@ -226,11 +250,12 @@ function statusView(){
  const t=todays();if(!t.length)return`<div class="card"><span class="mut">今日の予定はありません</span></div>`;
  return t.map(s=>{const k=key(s),dep=(D.departed||{})[k],c=((D.checks||{})[k]||[]).length,n=s.items.length;
   const late=!dep&&nowMin()>mins(s.time);
-  const tag=dep?`<span class="tag ok">出発 ${dep}</span>`:late?`<span class="tag ng">出発時刻を過ぎています</span>`:`<span class="tag">準備中</span>`;
+  const ret=(D.returned||{})[k];
+  const tag=dep?`<span class="tags"><span class="tag ok">出発 ${dep}</span>${ret?`<span class="tag ok">帰宅 ${ret}</span>`:`<span class="tag">お出かけ中</span>`}</span>`:late?`<span class="tag ng">出発時刻を過ぎています</span>`:`<span class="tag">準備中</span>`;
   return`<div class="card"><div class="st"><b>${esc(s.name)}　${s.time}</b>${tag}</div><div class="bar"><i style="width:${n?Math.round(c/n*100):0}%"></i></div><div class="mut">持ち物チェック ${c} / ${n}</div></div>`}).join("")}
 
 function listView(){
- return(D.schedules||[]).map(s=>`<div class="li"><div><b>${esc(s.name)}</b>　${s.time}<div class="mut">${s.days.map(x=>DN[x]).join("・")}／${esc(s.items.join("、"))}</div></div><button class="btn line" onclick="del('${s.id}')">削除</button></div>`).join("")||`<p class="mut" style="margin:0">まだ登録がありません</p>`}
+ return(D.schedules||[]).filter(s=>!s.date||s.date>=today()).map(s=>`<div class="li"><div><b>${esc(s.name)}</b>　${s.time}<div class="mut">${s.date?(s.date===today()?"今日だけ":s.date.slice(5).replace("-","/")+"のみ"):s.days.map(x=>DN[x]).join("・")}／${esc(s.items.join("、"))}</div></div><button class="btn line" onclick="del('${s.id}')">削除</button></div>`).join("")||`<p class="mut" style="margin:0">まだ登録がありません</p>`}
 
 function render(){
  if(!isParent){
@@ -244,7 +269,11 @@ function render(){
   <select id="from" style="margin-bottom:10px"><option>ママ</option><option>パパ</option></select>
   <div class="chips"><button class="chip" onclick="msg('そろそろ じゅんびしてね')">そろそろ準備してね</button><button class="chip" onclick="msg('かぎを わすれずに')">かぎを忘れずに</button><button class="chip" onclick="msg('いってらっしゃい')">いってらっしゃい</button></div>
   <div class="row"><input id="free" placeholder="ひとことメッセージ"><button class="btn" onclick="msg($('free').value.trim())">送る</button></div><div class="mut" id="ok" style="margin-top:6px;min-height:18px"></div></div>
-  <details class="card"><summary>予定を追加</summary>
+  <div class="card"><h3>今日だけの予定（すぐ反映）</h3>
+  <div class="row"><input id="n2" placeholder="名前（例：歯医者）" style="flex:2"><input id="t2" type="time" style="flex:1"></div>
+  <input id="i2" placeholder="持ち物（読点かスペースで区切る）" style="margin-top:8px">
+  <button class="btn" style="width:100%;margin-top:10px" onclick="addToday()">今日だけ追加</button><div class="err" id="err2"></div><div class="mut" id="ok2" style="min-height:18px"></div></div>
+  <details class="card"><summary>毎週の予定を追加</summary>
   <div class="row"><input id="n" placeholder="習い事の名前" style="flex:2"><input id="t" type="time" style="flex:1"></div>
   <div class="days">${DN.map((x,i)=>`<label><input type="checkbox" value="${i}"><span>${x}</span></label>`).join("")}</div>
   <input id="i" placeholder="持ち物（読点かスペースで区切る）">
@@ -253,6 +282,6 @@ function render(){
   $("from").value=localStorage.getItem("from")||"ママ"}
  $("st").innerHTML=statusView();$("ls").innerHTML=listView()}
 
-onSnapshot(ref,s=>{D={schedules:[],checks:{},departed:{},...(s.data()||{})};render()},e=>{$("app").innerHTML=`<p>データベースにつながりません。Firestoreのルールを確認してください。</p>`});
+onSnapshot(ref,s=>{D={schedules:[],checks:{},departed:{},returned:{},...(s.data()||{})};render()},e=>{$("app").innerHTML=`<p>データベースにつながりません。Firestoreのルールを確認してください。</p>`});
 setInterval(render,15000);setInterval(check,10000);setInterval(sndUI,3000);sndUI();render();
 </script></body></html>
