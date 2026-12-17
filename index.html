@@ -53,7 +53,8 @@ button{cursor:pointer}
 .ring .num b{font-size:44px;font-weight:700}
 .ring .num span{font-size:13px;color:var(--mut);margin-top:4px}
 .hero .lab{color:var(--mut);font-size:14px}
-.hero .nm{font-size:32px;font-weight:700;line-height:1.2;margin:2px 0 4px;word-break:keep-all}
+.hero>div:last-child{min-width:0;flex:1}
+.hero .nm{font-size:32px;font-weight:700;line-height:1.2;margin:2px 0 4px;overflow-wrap:anywhere}
 .hero .at{font-size:15px;color:var(--mut)}
 .sec{font-size:14px;color:var(--mut);margin:16px 4px 8px;display:flex;justify-content:space-between}
 .items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -141,6 +142,7 @@ function sndUI(){
  $("snd").innerHTML=st==="on"?`<button class="snd on" onclick="testSound()">🔔 音ON（タッチで音テスト）</button>`
   :st==="stop"?`<button class="snd">🔕 音が止まっているよ。タッチしてね</button>`
   :`<button class="snd">🔔 1回タッチして、音をONにしてね</button>`}
+window.dismissMsg=()=>{try{localStorage.setItem("dis",String(D.message.at))}catch(e){}render()};
 window.testSound=()=>{if(actx){actx.resume();chime(2)}};
 function unlock(){
  if(isParent)return;
@@ -201,7 +203,7 @@ function ring(left){
 function childView(){
  const d=new Date(),ts=todays(),s=ts.find(x=>!(D.departed||{})[key(x)]);
  let h=`<div class="top"><span class="clock">${pad(d.getHours())}:${pad(d.getMinutes())}</span><span class="date">${d.getMonth()+1}月${d.getDate()}日（${DN[d.getDay()]}）</span></div>`;
- if(D.message&&new Date(D.message.at).toDateString()===d.toDateString())h+=`<div class="msg"><span style="font-size:30px">💌</span><div><small>${esc(D.message.from)}より</small>${esc(D.message.text)}</div></div>`;
+ if(D.message&&Date.now()-D.message.at<30*60*1000&&localStorage.getItem("dis")!==String(D.message.at))h+=`<div class="msg" onclick="dismissMsg()"><span style="font-size:30px">💌</span><div style="flex:1"><small>${esc(D.message.from)}より</small>${esc(D.message.text)}</div><span style="font-size:12px;opacity:.7;white-space:nowrap">タッチで消す</span></div>`;
  if(ts.length){
   h+=`<div class="today"><h2>本日のスケジュール</h2>`+ts.map(x=>{const dep=(D.departed||{})[key(x)],cur=s&&x.id===s.id;
    return`<div class="trow ${dep?"done":cur?"now":""}"><span class="tm">${x.time}</span><span class="tn">${esc(x.name)}</span><span class="tg">${dep?"出発済み":cur?"次の予定":"このあと"}</span></div>`}).join("")+`</div>`}
@@ -211,7 +213,7 @@ function childView(){
   return h}
  const k=key(s),left=mins(s.time)-nowMin(),ch=new Set((D.checks||{})[k]||[]);
  const n=s.items.length,all=n>0&&ch.size>=n;
- h+=`<div class="hero">${ring(left)}<div><div class="lab">次の予定</div><div class="nm">${esc(s.name)}</div><div class="at">${s.time} に出発</div></div></div>`;
+ h+=`<div class="hero">${ring(left)}<div><div class="lab">次の予定</div><div class="nm" style="${s.name.length>7?"font-size:24px":""}">${esc(s.name)}</div><div class="at">${s.time} に出発</div></div></div>`;
  if(n){
   h+=`<div class="sec"><span>持ち物</span><span>${ch.size} / ${n}</span></div><div class="items">`;
   s.items.forEach((t,i)=>{const on=ch.has(i);h+=`<button class="it ${on?"on":""}" onclick="tog('${k}',${i})"><span class="ck">✓</span><span class="ic">${icon(t)}</span>${esc(t)}</button>`});
