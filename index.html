@@ -119,7 +119,7 @@ details.card[open] summary{margin-bottom:12px}
 <div id="app"></div>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getFirestore,doc,onSnapshot,setDoc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,doc,onSnapshot,setDoc,arrayUnion} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const app=initializeApp({apiKey:"AIzaSyAIW_duZIxIfrh3Kjel57NLEt7tRYTsP70",authDomain:"matsu-family.firebaseapp.com",projectId:"matsu-family",storageBucket:"matsu-family.firebasestorage.app",messagingSenderId:"199422490559",appId:"1:199422490559:web:4092d6801b30d29253530a"});
 const ref=doc(getFirestore(app),"families","main");
 const isParent=location.hash==="#parent";
@@ -127,7 +127,7 @@ const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,"0");
 const DN=["日","月","火","水","木","金","土"];
 let D={schedules:[],message:null,checks:{},departed:{},returned:{}};
-let spoken=null,first=true;
+let spoken=0,first=true;
 const save=p=>setDoc(ref,p,{merge:true});
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
 const mins=t=>{const[h,m]=t.split(":").map(Number);return h*60+m};
@@ -137,6 +137,8 @@ const key=s=>today()+"_"+s.id;
 const todays=()=>(D.schedules||[]).filter(s=>s.date?s.date===today():s.days.includes(new Date().getDay())).sort((a,b)=>mins(a.time)-mins(b.time));
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const ICONS=[[/ふでばこ|筆箱|えんぴつ|鉛筆/,"✏️"],[/がくふ|楽譜|ピアノ本/,"🎼"],[/ノート|ちょう|帳|ドリル|テキスト|本|ほん/,"📓"],[/みず|水筒|すいとう|おちゃ|お茶|ドリンク/,"🥤"],[/かさ|傘/,"☂️"],[/かぎ|鍵|キー/,"🔑"],[/タオル|たおる/,"🧣"],[/みずぎ|水着|キャップ|ゴーグル/,"🩱"],[/ぼうし|帽子/,"🧢"],[/くつ|靴|シューズ|うわばき|上履き/,"👟"],[/ふく|服|ウェア|どうぎ|道着|ユニフォーム/,"👕"],[/おかね|お金|さいふ|財布|月謝/,"👛"],[/スマホ|けいたい|携帯|でんわ/,"📱"],[/かばん|バッグ|リュック|カバン/,"🎒"],[/ラケット|ボール|グローブ/,"⚽"],[/ギター|バイオリン|ふえ|笛|リコーダー|楽器/,"🎻"]];
+const allMsgs=()=>{const a=[...(D.messages||[])];if(D.message&&!a.some(m=>m.at===D.message.at))a.push(D.message);return a.sort((x,y)=>x.at-y.at)};
+const dismissed=()=>{try{return JSON.parse(localStorage.getItem("dis2")||"[]")}catch(e){return[]}};
 const who=f=>f==="パパ"?"パパ🙋🏻‍♂️":f==="ママ"?"ママ💁🏻‍♀️":esc(f);
 const icon=t=>{for(const[r,e]of ICONS)if(r.test(t))return e;return"🎒"};
 
@@ -151,7 +153,7 @@ function sndUI(){
  $("snd").innerHTML=st==="on"?`<button class="snd on" onclick="testSound()">🔔 音ON（タッチで音テスト）</button>`
   :st==="stop"?`<button class="snd">🔕 音が止まっているよ。タッチしてね</button>`
   :`<button class="snd">🔔 1回タッチして、音をONにしてね</button>`}
-window.dismissMsg=()=>{try{localStorage.setItem("dis",String(D.message.at))}catch(e){}render()};
+window.dismissMsg=at=>{try{const a=JSON.parse(localStorage.getItem("dis2")||"[]");a.push(at);localStorage.setItem("dis2",JSON.stringify(a.slice(-50)))}catch(e){}render()};
 window.back=()=>{const v={};todays().forEach(x=>{if((D.departed||{})[key(x)]&&!(D.returned||{})[key(x)])v[key(x)]=nowStr()});if(!Object.keys(v).length)return;D.returned={...D.returned,...v};render();save({returned:v})};
 window.addToday=()=>{
  const name=$("n2").value.trim(),time=$("t2").value;
@@ -203,7 +205,7 @@ document.addEventListener("visibilitychange",()=>{if(unlocked&&document.visibili
 
 window.tog=(k,i)=>{const c=new Set((D.checks||{})[k]||[]);c.has(i)?c.delete(i):c.add(i);D.checks={...D.checks,[k]:[...c]};render();save({checks:{[k]:[...c]}})};
 window.go=id=>{const s=D.schedules.find(x=>x.id===id);const v={...D.departed,[key(s)]:nowStr()};D.departed=v;render();save({departed:{[key(s)]:nowStr()}})};
-window.msg=t=>{if(!t)return;save({message:{text:t,from:$("from").value,at:Date.now()}});localStorage.setItem("from",$("from").value);$("free").value="";const o=$("ok");o.textContent="送りました";setTimeout(()=>o.textContent="",2500)};
+window.msg=t=>{if(!t)return;{const o={text:t,from:$("from").value,at:Date.now()},cur=D.messages||[];save({messages:cur.length>40?[...cur.slice(-20),o]:arrayUnion(o)})}localStorage.setItem("from",$("from").value);$("free").value="";const o=$("ok");o.textContent="送りました";setTimeout(()=>o.textContent="",2500)};
 window.del=id=>{if(!confirm("この予定を消しますか？"))return;save({schedules:D.schedules.filter(s=>s.id!==id)})};
 window.add=()=>{
  const name=$("n").value.trim(),time=$("t").value;
@@ -225,7 +227,7 @@ function childView(){
  const d=new Date(),ts=todays(),dp=x=>(D.departed||{})[key(x)],rt=x=>(D.returned||{})[key(x)];
  const s=ts.find(x=>!dp(x)),out=ts.filter(x=>dp(x)&&!rt(x));
  let h=`<div class="top"><span class="clock">${pad(d.getHours())}:${pad(d.getMinutes())}</span><span class="date">${d.getMonth()+1}月${d.getDate()}日（${DN[d.getDay()]}）</span></div>`;
- if(D.message&&Date.now()-D.message.at<30*60*1000&&localStorage.getItem("dis")!==String(D.message.at))h+=`<div class="msg" onclick="dismissMsg()"><span style="font-size:30px">💌</span><div style="flex:1"><small>${who(D.message.from)}より</small>${esc(D.message.text)}</div><span style="font-size:12px;opacity:.7;white-space:nowrap">タッチで消す</span></div>`;
+ {const dis=dismissed();allMsgs().filter(m=>Date.now()-m.at<30*60*1000&&!dis.includes(m.at)).forEach(m=>{h+=`<div class="msg" onclick="dismissMsg(${m.at})"><span style="font-size:30px">💌</span><div style="flex:1"><small>${who(m.from)}より</small>${esc(m.text)}</div><span style="font-size:12px;opacity:.7;white-space:nowrap">タッチで消す</span></div>`})}
  if(!out.length&&ts.some(x=>rt(x)&&nowMin()>=mins(rt(x))&&nowMin()-mins(rt(x))<10))h+=`<div class="msg"><span style="font-size:30px">🏠</span><div>おかえりなさい！</div></div>`;
  if(ts.length){
   h+=`<div class="today"><h2>本日のスケジュール</h2>`+ts.map(x=>{const cur=s&&x.id===s.id;
@@ -262,8 +264,8 @@ function listView(){
 function render(){
  if(!isParent){
   $("app").innerHTML=childView();
-  if(D.message&&D.message.at!==spoken){if(!first)announce(D.message.text,2);spoken=D.message.at}
-  first=false;return}
+  {const ms=allMsgs(),mx=ms.reduce((a,m)=>Math.max(a,m.at),0);if(first)spoken=mx;else{const nw=ms.filter(m=>m.at>spoken);if(nw.length){announce(nw.map(m=>m.from+"より。"+m.text).join("。"),2);spoken=mx}}}
+  return}
  if(!$("st")){
   const d=new Date();
   $("app").innerHTML=`<h1>きょうの様子</h1><p class="sub">${d.getMonth()+1}月${d.getDate()}日（${DN[d.getDay()]}）</p><div id="st"></div>
@@ -284,6 +286,6 @@ function render(){
   $("from").value=localStorage.getItem("from")||"ママ"}
  $("st").innerHTML=statusView();$("ls").innerHTML=listView()}
 
-onSnapshot(ref,s=>{D={schedules:[],checks:{},departed:{},returned:{},...(s.data()||{})};render()},e=>{$("app").innerHTML=`<p>データベースにつながりません。Firestoreのルールを確認してください。</p>`});
+onSnapshot(ref,s=>{D={schedules:[],checks:{},departed:{},returned:{},...(s.data()||{})};render();first=false},e=>{$("app").innerHTML=`<p>データベースにつながりません。Firestoreのルールを確認してください。</p>`});
 setInterval(render,15000);setInterval(check,10000);setInterval(sndUI,3000);sndUI();render();
 </script></body></html>
