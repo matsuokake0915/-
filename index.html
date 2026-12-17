@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>いってきます</title>
+<style>
+:root{--bg:#f6f5f1;--fg:#222;--card:#fff;--mut:#666;--ac:#185FA5;--acbg:#E6F1FB;--ok:#3B6D11;--okbg:#EAF3DE;--ng:#A32D2D;--ngbg:#FCEBEB;--bd:#ddd}
+@media(prefers-color-scheme:dark){:root{--bg:#1c1c1c;--fg:#eee;--card:#2a2a2a;--mut:#aaa;--ac:#B5D4F4;--acbg:#0C447C;--ok:#C0DD97;--okbg:#27500A;--ng:#F7C1C1;--ngbg:#791F1F;--bd:#444}}
+body{margin:0;padding:16px;padding-top:calc(16px + env(safe-area-inset-top,0px));background:var(--bg);color:var(--fg);font-family:-apple-system,"Hiragino Sans",sans-serif;font-size:16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:12px}
+.mut{color:var(--mut);font-size:13px}
+button{font:inherit;padding:12px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--fg)}
+button.pri{background:var(--fg);color:var(--bg);border:none;font-weight:500}
+input,select{font:inherit;padding:10px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--fg);box-sizing:border-box;max-width:100%}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
+.big{font-size:34px;font-weight:500;margin:0}
+.cd{background:var(--acbg);color:var(--ac);border-radius:8px;padding:12px;margin:10px 0;font-size:18px}
+.cd b{font-size:36px;font-weight:500}
+.it{display:flex;align-items:center;gap:10px;padding:16px;margin-bottom:8px;border-radius:10px;border:1px solid var(--bd);font-size:22px;width:100%;text-align:left;box-sizing:border-box}
+.it.on{background:var(--okbg);color:var(--ok);border-color:var(--ok)}
+.msg{background:#FAEEDA;color:#633806;border-radius:8px;padding:12px;margin:10px 0;font-size:20px}
+.tag{font-size:12px;padding:3px 10px;border-radius:8px;background:var(--acbg);color:var(--ac)}
+.tag.ng{background:var(--ngbg);color:var(--ng)}.tag.ok{background:var(--okbg);color:var(--ok)}
+.days label{display:inline-flex;align-items:center;gap:2px;margin-right:6px}
+</style></head><body>
+<div id="app"></div>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getFirestore,doc,onSnapshot,setDoc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const app=initializeApp({apiKey:"AIzaSyAIW_duZIxIfrh3Kjel57NLEt7tRYTsP70",authDomain:"matsu-family.firebaseapp.com",projectId:"matsu-family",storageBucket:"matsu-family.firebasestorage.app",messagingSenderId:"199422490559",appId:"1:199422490559:web:4092d6801b30d29253530a"});
+const ref=doc(getFirestore(app),"families","main");
+const isParent=location.hash==="#parent";
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,"0");
+const DN=["日","月","火","水","木","金","土"];
+let D={schedules:[],message:null,checks:{},departed:{}};
+let spoken=null,first=true;
+const save=p=>setDoc(ref,p,{merge:true});
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
+const mins=t=>{const[h,m]=t.split(":").map(Number);return h*60+m};
+const nowMin=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
+const nowStr=()=>{const d=new Date();return pad(d.getHours())+":"+pad(d.getMinutes())};
+const key=s=>today()+"_"+s.id;
+const todays=()=>(D.schedules||[]).filter(s=>s.days.includes(new Date().getDay())).sort((a,b)=>mins(a.time)-mins(b.time));
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+window.tog=(k,i)=>{const c=new Set((D.checks||{})[k]||[]);c.has(i)?c.delete(i):c.add(i);D.checks={...D.checks,[k]:[...c]};render();save({checks:{[k]:[...c]}})};
+window.go=id=>{const s=D.schedules.find(x=>x.id===id);const v={...D.departed,[key(s)]:nowStr()};D.departed=v;render();save({departed:{[key(s)]:nowStr()}})};
+window.msg=t=>{if(!t)return;save({message:{text:t,from:$("from").value,at:Date.now()}});localStorage.setItem("from",$("from").value);$("free").value=""};
+window.del=id=>{if(!confirm("この予定を消しますか？"))return;save({schedules:D.schedules.filter(s=>s.id!==id)})};
+window.add=()=>{
+ const name=$("n").value.trim(),time=$("t").value;
+ const days=[...document.querySelectorAll(".days input:checked")].map(x=>+x.value);
+ const items=$("i").value.split(/[,、\s]+/).filter(Boolean);
+ if(!name||!time||!days.length){$("err").textContent="名前・時刻・曜日を入れてください";return}
+ $("err").textContent="";
+ save({schedules:[...D.schedules,{id:"s"+Date.now(),name,time,days,items}]});
+ $("n").value="";$("i").value=""};
+
+function childView(){
+ const d=new Date(),s=todays().find(x=>!(D.departed||{})[key(x)]);
+ let h=`<div class="mut">${d.getMonth()+1}がつ${d.getDate()}にち　${pad(d.getHours())}:${pad(d.getMinutes())}</div>`;
+ if(D.message&&new Date(D.message.at).toDateString()===d.toDateString())h+=`<div class="msg">${esc(D.message.from)}より：${esc(D.message.text)}</div>`;
+ if(!s){h+=`<p class="big" style="margin-top:30px">きょうは もう よていが ないよ</p>`;return h}
+ const k=key(s),left=mins(s.time)-nowMin(),ch=new Set((D.checks||{})[k]||[]);
+ h+=`<p class="mut" style="margin:12px 0 0">つぎは</p><p class="big">${esc(s.name)}</p>
+ <div class="cd">${left>0?`しゅっぱつまで あと <b>${left}</b> ふん`:`<b>しゅっぱつの じかんだよ</b>`}</div>
+ <p class="mut">もちもの</p>`;
+ s.items.forEach((t,i)=>{h+=`<button class="it ${ch.has(i)?"on":""}" onclick="tog('${k}',${i})">${ch.has(i)?"✓":"□"} ${esc(t)}</button>`});
+ h+=`<button class="pri it" style="justify-content:center;margin-top:12px" onclick="go('${s.id}')">いってきます</button>`;
+ return h}
+
+function statusView(){
+ const t=todays();if(!t.length)return`<p class="mut">今日の予定はありません</p>`;
+ return t.map(s=>{const k=key(s),dep=(D.departed||{})[k],c=((D.checks||{})[k]||[]).length;
+  const late=!dep&&nowMin()>mins(s.time);
+  const tag=dep?`<span class="tag ok">出発 ${dep}</span>`:late?`<span class="tag ng">出発時刻を過ぎています</span>`:`<span class="tag">準備中</span>`;
+  return`<div class="card" style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;align-items:center"><b>${esc(s.name)}　${s.time}</b>${tag}</div><div class="mut">持ち物チェック ${c}/${s.items.length}</div></div>`}).join("")}
+
+function listView(){
+ return(D.schedules||[]).map(s=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid var(--bd)"><div>${esc(s.name)} ${s.time}<div class="mut">${s.days.map(x=>DN[x]).join("・")}／${esc(s.items.join("、"))}</div></div><button onclick="del('${s.id}')">削除</button></div>`).join("")||`<p class="mut">まだ登録がありません</p>`}
+
+function render(){
+ if(!isParent){
+  $("app").innerHTML=childView();
+  if(D.message&&D.message.at!==spoken){if(!first&&"speechSynthesis"in window){const u=new SpeechSynthesisUtterance(D.message.text);u.lang="ja-JP";speechSynthesis.speak(u)}spoken=D.message.at}
+  first=false;return}
+ if(!$("st")){
+  $("app").innerHTML=`<h2 style="margin:0 0 12px;font-weight:500">今日の様子</h2><div id="st"></div>
+  <div class="card"><p class="mut" style="margin-top:0">タブレットに呼びかけ</p>
+  <select id="from" style="margin-bottom:8px"><option>ママ</option><option>パパ</option></select>
+  <div class="row" style="margin-bottom:8px"><button onclick="msg('そろそろ準備してね')">そろそろ準備してね</button><button onclick="msg('かぎを忘れずに')">かぎを忘れずに</button></div>
+  <div class="row"><input id="free" placeholder="ひとことメッセージ" style="flex:3"><button onclick="msg($('free').value.trim())">送る</button></div></div>
+  <div class="card"><p class="mut" style="margin-top:0">予定の登録</p>
+  <div class="row" style="margin-bottom:8px"><input id="n" placeholder="習い事の名前"><input id="t" type="time"></div>
+  <div class="days" style="margin-bottom:8px">${DN.map((x,i)=>`<label><input type="checkbox" value="${i}">${x}</label>`).join("")}</div>
+  <input id="i" placeholder="持ち物（読点かスペース区切り）" style="width:100%;margin-bottom:8px">
+  <button class="pri" style="width:100%" onclick="add()">追加</button><div id="err" style="color:var(--ng);font-size:13px;margin-top:6px"></div></div>
+  <div class="card"><p class="mut" style="margin-top:0">登録済みの予定</p><div id="ls"></div></div>`;
+  $("from").value=localStorage.getItem("from")||"ママ"}
+ $("st").innerHTML=statusView();$("ls").innerHTML=listView()}
+
+onSnapshot(ref,s=>{D={schedules:[],checks:{},departed:{},...(s.data()||{})};render()},e=>{$("app").innerHTML=`<p>データベースにつながりません。Firestoreのルールを確認してください。</p>`});
+setInterval(render,15000);render();
+</script></body></html>
