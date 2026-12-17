@@ -4,7 +4,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#FBF7EF">
-<title>いってきます</title>
+<title>行ってきます</title>
 <style>
 :root{
  --bg:#FBF7EF;--card:#FFFFFF;--fg:#2B2A27;--mut:#7A766C;--bd:#ECE5D6;
@@ -144,7 +144,7 @@ const who=f=>f==="パパ"?"パパ🙋🏻‍♂️":f==="ママ"?"ママ💁🏻
 const icon=t=>{for(const[r,e]of ICONS)if(r.test(t))return e;return"🎒"};
 
 let actx=null,unlocked=false,wl=null;
-const MSG={30:"出発の30分前だよ。そろそろ準備しよう",10:"あと10分で出発だよ。持ち物は大丈夫？",0:"出発の時間だよ。かぎを閉めたかな？ 行ってらっしゃい"};
+const MSG={30:"出発の30分前だよ。そろそろ準備しよう",10:"あと10分で出発だよ。持ち物は大丈夫？",0:"出発の時間だよ。鍵を閉めたかな？ 行ってらっしゃい"};
 async function lock(){try{if("wakeLock"in navigator)wl=await navigator.wakeLock.request("screen")}catch(e){}}
 let lastUI="";
 function sndUI(){
@@ -229,15 +229,15 @@ function childView(){
  const s=ts.find(x=>!dp(x)),out=ts.filter(x=>dp(x)&&!rt(x));
  let h=`<div class="top"><span class="clock">${pad(d.getHours())}:${pad(d.getMinutes())}</span><span class="date">${d.getMonth()+1}月${d.getDate()}日（${DN[d.getDay()]}）</span></div>`;
  {const dis=dismissed();allMsgs().filter(m=>Date.now()-m.at<30*60*1000&&!dis.includes(m.at)).forEach(m=>{h+=`<div class="msg" onclick="dismissMsg(${m.at})"><span style="font-size:30px">💌</span><div style="flex:1"><small>${who(m.from)}より</small>${esc(m.text)}</div><span class="okb">OK‼️</span></div>`})}
- if(!out.length&&ts.some(x=>rt(x)&&nowMin()>=mins(rt(x))&&nowMin()-mins(rt(x))<10))h+=`<div class="msg"><span style="font-size:30px">🏠</span><div>おかえりなさい！</div></div>`;
+ if(!out.length&&ts.some(x=>rt(x)&&nowMin()>=mins(rt(x))&&nowMin()-mins(rt(x))<10))h+=`<div class="msg"><span style="font-size:30px">🏠</span><div>お帰りなさい！</div></div>`;
  if(ts.length){
   h+=`<div class="today"><h2>本日のスケジュール</h2>`+ts.map(x=>{const cur=s&&x.id===s.id;
-   return`<div class="trow ${dp(x)?"done":cur?"now":""}"><span class="tm">${x.time}</span><span class="tn">${esc(x.name)}</span><span class="tg">${rt(x)?"帰宅済み":dp(x)?"お出かけ中":cur?"次の予定":"このあと"}</span></div>`}).join("")+`</div>`}
+   return`<div class="trow ${dp(x)?"done":cur?"now":""}"><span class="tm">${x.time}</span><span class="tn">${esc(x.name)}</span><span class="tg">${rt(x)?"帰宅済み":dp(x)?"お出かけ中":cur?"次の予定":"この後"}</span></div>`}).join("")+`</div>`}
  if(out.length){
   h+=`<div class="out"><div class="lab">お出かけ中</div><div class="nm2">${esc(out.map(x=>x.name).join("、"))}</div><div class="mut">${dp(out[0])} に出発</div></div><button class="back" onclick="back()">ただいま！</button>`}
  if(!s){
   if(out.length)return h+`<div class="hint">帰ってきたら「ただいま」を押してね</div>`;
-  h+=ts.length?`<div class="bye"><div class="em">🏠</div><p>今日もおつかれさま</p><small>ゆっくり休んでね</small></div>`
+  h+=ts.length?`<div class="bye"><div class="em">🏠</div><p>今日もお疲れさま</p><small>ゆっくり休んでね</small></div>`
         :`<div class="bye"><div class="em">🏠</div><p>今日は予定がないよ</p><small>ゆっくり過ごしてね</small></div>`;
   return h}
  const k=key(s),left=mins(s.time)-nowMin(),ch=new Set((D.checks||{})[k]||[]);
@@ -275,10 +275,10 @@ function render(){
   return}
  if(!$("st")){
   const d=new Date();
-  $("app").innerHTML=`<h1>きょうの様子</h1><p class="sub">${d.getMonth()+1}月${d.getDate()}日（${DN[d.getDay()]}）</p><div id="st"></div>
-  <div class="card"><h3>こどもの画面に呼びかけ</h3>
+  $("app").innerHTML=`<h1>今日の様子</h1><p class="sub">${d.getMonth()+1}月${d.getDate()}日（${DN[d.getDay()]}）</p><div id="st"></div>
+  <div class="card"><h3>子どもの画面に呼びかけ</h3>
   <select id="from" style="margin-bottom:10px"><option>ママ</option><option>パパ</option></select>
-  <div class="chips"><button class="chip" onclick="msg('そろそろ じゅんびしてね')">そろそろ準備してね</button><button class="chip" onclick="msg('かぎを わすれずに')">かぎを忘れずに</button><button class="chip" onclick="msg('いってらっしゃい')">いってらっしゃい</button></div>
+  <div class="chips"><button class="chip" onclick="msg('そろそろ準備してね')">そろそろ準備してね</button><button class="chip" onclick="msg('鍵を忘れずに')">鍵を忘れずに</button><button class="chip" onclick="msg('行ってらっしゃい')">行ってらっしゃい</button></div>
   <div class="row"><input id="free" placeholder="ひとことメッセージ"><button class="btn" onclick="sendFree()">送る</button></div><div class="mut" id="ok" style="margin-top:6px;min-height:18px"></div></div>
   <div class="card"><h3>送ったメッセージ</h3><div id="msgs"></div></div>
   <div class="card"><h3>今日だけの予定（すぐ反映）</h3>
