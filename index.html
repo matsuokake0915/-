@@ -80,6 +80,7 @@ button{cursor:pointer}
 .out{background:var(--card);border:1px solid var(--bd);border-radius:var(--r);padding:12px 14px;margin:8px 0 10px}
 .out .nm2{font-size:22px;font-weight:700}
 .out .lab{font-size:13px;color:var(--mut)}
+.okb{background:var(--ac);color:#fff;border-radius:12px;padding:8px 14px;font-size:18px;font-weight:700;white-space:nowrap}
 .back{width:100%;margin:0 0 12px;padding:20px;border-radius:var(--r);border:none;background:var(--ac);color:#fff;font-size:24px;font-weight:700}
 .back:active{transform:scale(.98)}
 .tags{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
@@ -126,7 +127,7 @@ const isParent=location.hash==="#parent";
 const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,"0");
 const DN=["日","月","火","水","木","金","土"];
-let D={schedules:[],message:null,checks:{},departed:{},returned:{}};
+let D={schedules:[],message:null,checks:{},departed:{},returned:{},acks:{}};
 let spoken=0,first=true;
 const save=p=>setDoc(ref,p,{merge:true});
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
@@ -153,7 +154,7 @@ function sndUI(){
  $("snd").innerHTML=st==="on"?`<button class="snd on" onclick="testSound()">🔔 音ON（タッチで音テスト）</button>`
   :st==="stop"?`<button class="snd">🔕 音が止まっているよ。タッチしてね</button>`
   :`<button class="snd">🔔 1回タッチして、音をONにしてね</button>`}
-window.dismissMsg=at=>{try{const a=JSON.parse(localStorage.getItem("dis2")||"[]");a.push(at);localStorage.setItem("dis2",JSON.stringify(a.slice(-50)))}catch(e){}render()};
+window.dismissMsg=at=>{try{const a=JSON.parse(localStorage.getItem("dis2")||"[]");a.push(at);localStorage.setItem("dis2",JSON.stringify(a.slice(-50)))}catch(e){}const t=nowStr();D.acks={...D.acks,[at]:t};render();save({acks:{[at]:t}})};
 window.back=()=>{const v={};todays().forEach(x=>{if((D.departed||{})[key(x)]&&!(D.returned||{})[key(x)])v[key(x)]=nowStr()});if(!Object.keys(v).length)return;D.returned={...D.returned,...v};render();save({returned:v})};
 window.addToday=()=>{
  const name=$("n2").value.trim(),time=$("t2").value;
@@ -227,7 +228,7 @@ function childView(){
  const d=new Date(),ts=todays(),dp=x=>(D.departed||{})[key(x)],rt=x=>(D.returned||{})[key(x)];
  const s=ts.find(x=>!dp(x)),out=ts.filter(x=>dp(x)&&!rt(x));
  let h=`<div class="top"><span class="clock">${pad(d.getHours())}:${pad(d.getMinutes())}</span><span class="date">${d.getMonth()+1}月${d.getDate()}日（${DN[d.getDay()]}）</span></div>`;
- {const dis=dismissed();allMsgs().filter(m=>Date.now()-m.at<30*60*1000&&!dis.includes(m.at)).forEach(m=>{h+=`<div class="msg" onclick="dismissMsg(${m.at})"><span style="font-size:30px">💌</span><div style="flex:1"><small>${who(m.from)}より</small>${esc(m.text)}</div><span style="font-size:12px;opacity:.7;white-space:nowrap">タッチで消す</span></div>`})}
+ {const dis=dismissed();allMsgs().filter(m=>Date.now()-m.at<30*60*1000&&!dis.includes(m.at)).forEach(m=>{h+=`<div class="msg" onclick="dismissMsg(${m.at})"><span style="font-size:30px">💌</span><div style="flex:1"><small>${who(m.from)}より</small>${esc(m.text)}</div><span class="okb">OK‼️</span></div>`})}
  if(!out.length&&ts.some(x=>rt(x)&&nowMin()>=mins(rt(x))&&nowMin()-mins(rt(x))<10))h+=`<div class="msg"><span style="font-size:30px">🏠</span><div>おかえりなさい！</div></div>`;
  if(ts.length){
   h+=`<div class="today"><h2>本日のスケジュール</h2>`+ts.map(x=>{const cur=s&&x.id===s.id;
@@ -249,6 +250,12 @@ function childView(){
  h+=`<button class="go ${all||!n?"ready":""}" onclick="go('${s.id}')">行ってきます${all||!n?"！":""}</button>
  <div class="hint">${n&&!all?"持ち物を全部タッチしてね":""}</div>`;
  return h}
+
+function msgView(){
+ const ms=allMsgs().filter(m=>new Date(m.at).toDateString()===new Date().toDateString()).slice(-8).reverse();
+ if(!ms.length)return`<p class="mut" style="margin:0">今日はまだ送っていません</p>`;
+ return ms.map(m=>{const t=new Date(m.at),hm=pad(t.getHours())+":"+pad(t.getMinutes()),ack=(D.acks||{})[m.at];
+  return`<div class="li"><div style="min-width:0"><div class="mut">${esc(m.from)}　${hm}</div>${esc(m.text)}</div>${ack?`<span class="tag ok">OK👦🏻 ${ack}</span>`:`<span class="tag">未確認</span>`}</div>`}).join("")}
 
 function statusView(){
  const t=todays();if(!t.length)return`<div class="card"><span class="mut">今日の予定はありません</span></div>`;
@@ -273,6 +280,7 @@ function render(){
   <select id="from" style="margin-bottom:10px"><option>ママ</option><option>パパ</option></select>
   <div class="chips"><button class="chip" onclick="msg('そろそろ じゅんびしてね')">そろそろ準備してね</button><button class="chip" onclick="msg('かぎを わすれずに')">かぎを忘れずに</button><button class="chip" onclick="msg('いってらっしゃい')">いってらっしゃい</button></div>
   <div class="row"><input id="free" placeholder="ひとことメッセージ"><button class="btn" onclick="sendFree()">送る</button></div><div class="mut" id="ok" style="margin-top:6px;min-height:18px"></div></div>
+  <div class="card"><h3>送ったメッセージ</h3><div id="msgs"></div></div>
   <div class="card"><h3>今日だけの予定（すぐ反映）</h3>
   <div class="row"><input id="n2" placeholder="名前（例：歯医者）" style="flex:2"><input id="t2" type="time" style="flex:1"></div>
   <input id="i2" placeholder="持ち物（読点かスペースで区切る）" style="margin-top:8px">
@@ -284,8 +292,8 @@ function render(){
   <button class="btn" style="width:100%;margin-top:10px" onclick="add()">追加</button><div class="err" id="err"></div></details>
   <details class="card"><summary>登録済みの予定</summary><div id="ls"></div></details>`;
   $("from").value=localStorage.getItem("from")||"ママ"}
- $("st").innerHTML=statusView();$("ls").innerHTML=listView()}
+ $("st").innerHTML=statusView();$("msgs").innerHTML=msgView();$("ls").innerHTML=listView()}
 
-onSnapshot(ref,s=>{D={schedules:[],checks:{},departed:{},returned:{},...(s.data()||{})};render();first=false},e=>{$("app").innerHTML=`<p>データベースにつながりません。Firestoreのルールを確認してください。</p>`});
+onSnapshot(ref,s=>{D={schedules:[],checks:{},departed:{},returned:{},acks:{},...(s.data()||{})};render();first=false},e=>{$("app").innerHTML=`<p>データベースにつながりません。Firestoreのルールを確認してください。</p>`});
 setInterval(render,15000);setInterval(check,10000);setInterval(sndUI,3000);sndUI();render();
 </script></body></html>
