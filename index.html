@@ -72,6 +72,8 @@ button{cursor:pointer}
 .bye p{margin:14px 0 0;font-size:30px;font-weight:700}
 .bye small{color:var(--mut);font-size:16px}
 
+.snd{display:block;width:100%;margin:0 0 8px;padding:10px;border-radius:14px;border:1px dashed var(--ac);background:var(--acbg);color:var(--acd);font-size:15px;font-weight:600;text-align:center}
+.snd.on{width:auto;display:inline-block;border:none;padding:3px 10px;font-size:12px;margin:0 0 4px}
 /* ---------- parent ---------- */
 h1{font-size:22px;margin:0 0 2px}
 .sub{color:var(--mut);font-size:14px;margin:0 0 16px}
@@ -104,6 +106,7 @@ details.card[open] summary{margin-bottom:12px}
 .li:first-child{border-top:none}
 .err{color:var(--ng);font-size:13px;min-height:18px;margin-top:6px}
 </style></head><body>
+<div id="snd"></div>
 <div id="app"></div>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -126,6 +129,43 @@ const todays=()=>(D.schedules||[]).filter(s=>s.days.includes(new Date().getDay()
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const ICONS=[[/ふでばこ|筆箱|えんぴつ|鉛筆/,"✏️"],[/がくふ|楽譜|ピアノ本/,"🎼"],[/ノート|ちょう|帳|ドリル|テキスト|本|ほん/,"📓"],[/みず|水筒|すいとう|おちゃ|お茶|ドリンク/,"🥤"],[/かさ|傘/,"☂️"],[/かぎ|鍵|キー/,"🔑"],[/タオル|たおる/,"🧣"],[/みずぎ|水着|キャップ|ゴーグル/,"🩱"],[/ぼうし|帽子/,"🧢"],[/くつ|靴|シューズ|うわばき|上履き/,"👟"],[/ふく|服|ウェア|どうぎ|道着|ユニフォーム/,"👕"],[/おかね|お金|さいふ|財布|月謝/,"👛"],[/スマホ|けいたい|携帯|でんわ/,"📱"],[/かばん|バッグ|リュック|カバン/,"🎒"],[/ラケット|ボール|グローブ/,"⚽"],[/ギター|バイオリン|ふえ|笛|リコーダー|楽器/,"🎻"]];
 const icon=t=>{for(const[r,e]of ICONS)if(r.test(t))return e;return"🎒"};
+
+let actx=null,unlocked=false,wl=null;
+const MSG={30:"出発の30分前だよ。そろそろ準備しよう",10:"あと10分で出発だよ。持ち物は大丈夫？",0:"出発の時間だよ。かぎを閉めたかな？ 行ってらっしゃい"};
+async function lock(){try{if("wakeLock"in navigator)wl=await navigator.wakeLock.request("screen")}catch(e){}}
+function sndUI(){if(isParent)return;$("snd").innerHTML=unlocked?`<div class="snd on">🔔 音ON</div>`:`<button class="snd">🔔 1回タッチして、音をONにしてね</button>`}
+function unlock(){
+ if(unlocked||isParent)return;
+ try{
+  actx=new(window.AudioContext||window.webkitAudioContext)();actx.resume();
+  const o=actx.createOscillator(),g=actx.createGain();g.gain.value=0;o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+0.05);
+  if("speechSynthesis"in window){const u=new SpeechSynthesisUtterance(" ");u.volume=0;speechSynthesis.speak(u)}
+  unlocked=true;lock();sndUI();
+ }catch(e){}}
+function chime(times){
+ if(!actx)return 0;
+ const t0=actx.currentTime+0.05;
+ for(let k=0;k<times;k++)[[880,0],[1175,0.28]].forEach(([f,dt])=>{
+  const o=actx.createOscillator(),g=actx.createGain(),t=t0+k*0.9+dt;
+  o.type="sine";o.frequency.value=f;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.6,t+0.02);g.gain.exponentialRampToValueAtTime(0.001,t+0.6);
+  o.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+0.65)});
+ return times*0.9}
+function announce(text,times){
+ const d=chime(times);
+ setTimeout(()=>{if("speechSynthesis"in window){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang="ja-JP";u.rate=0.95;speechSynthesis.speak(u)}},d*1000+100)}
+function check(){
+ if(isParent||!unlocked)return;
+ const s=todays().find(x=>!(D.departed||{})[key(x)]);if(!s)return;
+ const left=mins(s.time)-nowMin();
+ for(const th of [30,10,0]){
+  if(left<=th&&left>th-3){
+   const k="al_"+key(s)+"_"+th;
+   if(localStorage.getItem(k))continue;
+   try{localStorage.setItem(k,"1")}catch(e){}
+   announce(MSG[th],th===0?3:1);break}}}
+document.addEventListener("pointerdown",unlock);
+document.addEventListener("visibilitychange",()=>{if(unlocked&&document.visibilityState==="visible")lock()});
 
 window.tog=(k,i)=>{const c=new Set((D.checks||{})[k]||[]);c.has(i)?c.delete(i):c.add(i);D.checks={...D.checks,[k]:[...c]};render();save({checks:{[k]:[...c]}})};
 window.go=id=>{const s=D.schedules.find(x=>x.id===id);const v={...D.departed,[key(s)]:nowStr()};D.departed=v;render();save({departed:{[key(s)]:nowStr()}})};
@@ -181,7 +221,7 @@ function listView(){
 function render(){
  if(!isParent){
   $("app").innerHTML=childView();
-  if(D.message&&D.message.at!==spoken){if(!first&&"speechSynthesis"in window){const u=new SpeechSynthesisUtterance(D.message.text);u.lang="ja-JP";speechSynthesis.speak(u)}spoken=D.message.at}
+  if(D.message&&D.message.at!==spoken){if(!first)announce(D.message.text,1);spoken=D.message.at}
   first=false;return}
  if(!$("st")){
   const d=new Date();
@@ -200,5 +240,5 @@ function render(){
  $("st").innerHTML=statusView();$("ls").innerHTML=listView()}
 
 onSnapshot(ref,s=>{D={schedules:[],checks:{},departed:{},...(s.data()||{})};render()},e=>{$("app").innerHTML=`<p>データベースにつながりません。Firestoreのルールを確認してください。</p>`});
-setInterval(render,15000);render();
+setInterval(render,15000);setInterval(check,10000);sndUI();render();
 </script></body></html>
