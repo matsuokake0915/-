@@ -137,6 +137,7 @@ const key=s=>today()+"_"+s.id;
 const todays=()=>(D.schedules||[]).filter(s=>s.date?s.date===today():s.days.includes(new Date().getDay())).sort((a,b)=>mins(a.time)-mins(b.time));
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const ICONS=[[/ふでばこ|筆箱|えんぴつ|鉛筆/,"✏️"],[/がくふ|楽譜|ピアノ本/,"🎼"],[/ノート|ちょう|帳|ドリル|テキスト|本|ほん/,"📓"],[/みず|水筒|すいとう|おちゃ|お茶|ドリンク/,"🥤"],[/かさ|傘/,"☂️"],[/かぎ|鍵|キー/,"🔑"],[/タオル|たおる/,"🧣"],[/みずぎ|水着|キャップ|ゴーグル/,"🩱"],[/ぼうし|帽子/,"🧢"],[/くつ|靴|シューズ|うわばき|上履き/,"👟"],[/ふく|服|ウェア|どうぎ|道着|ユニフォーム/,"👕"],[/おかね|お金|さいふ|財布|月謝/,"👛"],[/スマホ|けいたい|携帯|でんわ/,"📱"],[/かばん|バッグ|リュック|カバン/,"🎒"],[/ラケット|ボール|グローブ/,"⚽"],[/ギター|バイオリン|ふえ|笛|リコーダー|楽器/,"🎻"]];
+const who=f=>f==="パパ"?"パパ🙋🏻‍♂️":f==="ママ"?"ママ💁🏻‍♀️":esc(f);
 const icon=t=>{for(const[r,e]of ICONS)if(r.test(t))return e;return"🎒"};
 
 let actx=null,unlocked=false,wl=null;
@@ -224,7 +225,7 @@ function childView(){
  const d=new Date(),ts=todays(),dp=x=>(D.departed||{})[key(x)],rt=x=>(D.returned||{})[key(x)];
  const s=ts.find(x=>!dp(x)),out=ts.filter(x=>dp(x)&&!rt(x));
  let h=`<div class="top"><span class="clock">${pad(d.getHours())}:${pad(d.getMinutes())}</span><span class="date">${d.getMonth()+1}月${d.getDate()}日（${DN[d.getDay()]}）</span></div>`;
- if(D.message&&Date.now()-D.message.at<30*60*1000&&localStorage.getItem("dis")!==String(D.message.at))h+=`<div class="msg" onclick="dismissMsg()"><span style="font-size:30px">💌</span><div style="flex:1"><small>${esc(D.message.from)}より</small>${esc(D.message.text)}</div><span style="font-size:12px;opacity:.7;white-space:nowrap">タッチで消す</span></div>`;
+ if(D.message&&Date.now()-D.message.at<30*60*1000&&localStorage.getItem("dis")!==String(D.message.at))h+=`<div class="msg" onclick="dismissMsg()"><span style="font-size:30px">💌</span><div style="flex:1"><small>${who(D.message.from)}より</small>${esc(D.message.text)}</div><span style="font-size:12px;opacity:.7;white-space:nowrap">タッチで消す</span></div>`;
  if(!out.length&&ts.some(x=>rt(x)&&nowMin()>=mins(rt(x))&&nowMin()-mins(rt(x))<10))h+=`<div class="msg"><span style="font-size:30px">🏠</span><div>おかえりなさい！</div></div>`;
  if(ts.length){
   h+=`<div class="today"><h2>本日のスケジュール</h2>`+ts.map(x=>{const cur=s&&x.id===s.id;
