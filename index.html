@@ -84,6 +84,30 @@ button{cursor:pointer}
 .back{width:100%;margin:0 0 12px;padding:20px;border-radius:var(--r);border:none;background:var(--ac);color:#fff;font-size:24px;font-weight:700}
 .back:active{transform:scale(.98)}
 .tags{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+@media (orientation:landscape) and (max-height:520px){
+ body{padding:8px 14px;padding-left:calc(14px + env(safe-area-inset-left,0px));padding-right:calc(14px + env(safe-area-inset-right,0px))}
+ .cols{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:14px;align-items:start}
+ .clock{font-size:18px}
+ .msg{padding:8px 12px;font-size:16px;margin:6px 0;border-radius:14px}
+ .msg>span:first-child{font-size:22px!important}
+ .okb{font-size:15px;padding:6px 10px}
+ .today{margin:6px 0 8px;padding:6px 12px}
+ .trow{font-size:15px;padding:5px 0}.trow .tm{min-width:48px}
+ .hero{padding:10px 12px;margin:0 0 6px;gap:10px;border-radius:20px}
+ .ring{width:88px;height:88px}.ring svg{width:88px;height:88px}
+ .ring .num b{font-size:28px}.ring .num span{font-size:11px}
+ .hero .nm{font-size:21px;margin:0}.hero .rest{font-size:13px;margin:0}.hero .rest b{font-size:22px}.hero .at{font-size:12px}
+ .sec{margin:6px 4px 4px;font-size:12px}
+ .items{grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:6px}
+ .it{min-height:62px;padding:6px 4px;font-size:13px;border-radius:14px;gap:2px;border-width:2px}
+ .it .ic{font-size:24px}.it .ck{width:18px;height:18px;top:4px;right:4px;font-size:11px}
+ .go{margin-top:8px;padding:12px;font-size:20px;border-radius:16px}
+ .hint{margin-top:4px;font-size:12px;min-height:0}
+ .out{margin:6px 0;padding:8px 12px}.out .nm2{font-size:18px}
+ .back{padding:12px;font-size:20px;margin:0 0 6px;border-radius:16px}
+ .bye{padding:16px 8px}.bye .em{font-size:44px}.bye p{font-size:22px;margin-top:8px}
+ .snd{padding:6px;font-size:13px;margin-bottom:4px}
+}
 /* ---------- parent ---------- */
 h1{font-size:22px;margin:0 0 2px}
 .sub{color:var(--mut);font-size:14px;margin:0 0 16px}
@@ -227,29 +251,29 @@ function ring(left){
 function childView(){
  const d=new Date(),ts=todays(),dp=x=>(D.departed||{})[key(x)],rt=x=>(D.returned||{})[key(x)];
  const s=ts.find(x=>!dp(x)),out=ts.filter(x=>dp(x)&&!rt(x));
- let h=`<div class="top"><span class="clock">${pad(d.getHours())}:${pad(d.getMinutes())}</span><span class="date">${d.getMonth()+1}月${d.getDate()}日（${DN[d.getDay()]}）</span></div>`;
- {const dis=dismissed();allMsgs().filter(m=>Date.now()-m.at<30*60*1000&&!dis.includes(m.at)).forEach(m=>{h+=`<div class="msg" onclick="dismissMsg(${m.at})"><span style="font-size:30px">💌</span><div style="flex:1"><small>${who(m.from)}より</small>${esc(m.text)}</div><span class="okb">OK‼️</span></div>`})}
- if(!out.length&&ts.some(x=>rt(x)&&nowMin()>=mins(rt(x))&&nowMin()-mins(rt(x))<10))h+=`<div class="msg"><span style="font-size:30px">🏠</span><div>お帰りなさい！</div></div>`;
+ let c1=`<div class="top"><span class="clock">${pad(d.getHours())}:${pad(d.getMinutes())}</span><span class="date">${d.getMonth()+1}月${d.getDate()}日（${DN[d.getDay()]}）</span></div>`,c2="";
+ {const dis=dismissed();allMsgs().filter(m=>Date.now()-m.at<30*60*1000&&!dis.includes(m.at)).forEach(m=>{c1+=`<div class="msg" onclick="dismissMsg(${m.at})"><span style="font-size:30px">💌</span><div style="flex:1"><small>${who(m.from)}より</small>${esc(m.text)}</div><span class="okb">OK‼️</span></div>`})}
+ if(!out.length&&ts.some(x=>rt(x)&&nowMin()>=mins(rt(x))&&nowMin()-mins(rt(x))<10))c1+=`<div class="msg"><span style="font-size:30px">🏠</span><div>お帰りなさい！</div></div>`;
  if(ts.length){
-  h+=`<div class="today"><h2>本日のスケジュール</h2>`+ts.map(x=>{const cur=s&&x.id===s.id;
+  c1+=`<div class="today"><h2>本日のスケジュール</h2>`+ts.map(x=>{const cur=s&&x.id===s.id;
    return`<div class="trow ${dp(x)?"done":cur?"now":""}"><span class="tm">${x.time}</span><span class="tn">${esc(x.name)}</span><span class="tg">${rt(x)?"帰宅済み":dp(x)?"お出かけ中":cur?"次の予定":"この後"}</span></div>`}).join("")+`</div>`}
  if(out.length){
-  h+=`<div class="out"><div class="lab">お出かけ中</div><div class="nm2">${esc(out.map(x=>x.name).join("、"))}</div><div class="mut">${dp(out[0])} に出発</div></div><button class="back" onclick="back()">ただいま！</button>`}
+  c1+=`<div class="out"><div class="lab">お出かけ中</div><div class="nm2">${esc(out.map(x=>x.name).join("、"))}</div><div class="mut">${dp(out[0])} に出発</div></div><button class="back" onclick="back()">ただいま！</button>`}
  if(!s){
-  if(out.length)return h+`<div class="hint">帰ってきたら「ただいま」を押してね</div>`;
-  h+=ts.length?`<div class="bye"><div class="em">🏠</div><p>今日もお疲れさま</p><small>ゆっくり休んでね</small></div>`
+  if(out.length)c1+=`<div class="hint">帰ってきたら「ただいま」を押してね</div>`;
+  else c2=ts.length?`<div class="bye"><div class="em">🏠</div><p>今日もお疲れさま</p><small>ゆっくり休んでね</small></div>`
         :`<div class="bye"><div class="em">🏠</div><p>今日は予定がないよ</p><small>ゆっくり過ごしてね</small></div>`;
-  return h}
+  return`<div class="cols"><div class="c1">${c1}</div><div class="c2">${c2}</div></div>`}
  const k=key(s),left=mins(s.time)-nowMin(),ch=new Set((D.checks||{})[k]||[]);
  const n=s.items.length,all=n>0&&ch.size>=n;
- h+=`<div class="hero">${ring(left)}<div><div class="lab">次の予定</div><div class="nm" style="${s.name.length>7?"font-size:24px":""}">${esc(s.name)}</div><div class="rest">${left>0?`あと <b>${fmt(left)}</b>`:`<b>出発の時間だよ</b>`}</div><div class="at">${s.time} に出発</div></div></div>`;
+ c2=`<div class="hero">${ring(left)}<div><div class="lab">次の予定</div><div class="nm" style="${s.name.length>7?"font-size:24px":""}">${esc(s.name)}</div><div class="rest">${left>0?`あと <b>${fmt(left)}</b>`:`<b>出発の時間だよ</b>`}</div><div class="at">${s.time} に出発</div></div></div>`;
  if(n){
-  h+=`<div class="sec"><span>持ち物</span><span>${ch.size} / ${n}</span></div><div class="items">`;
-  s.items.forEach((t,i)=>{const on=ch.has(i);h+=`<button class="it ${on?"on":""}" onclick="tog('${k}',${i})"><span class="ck">✓</span><span class="ic">${icon(t)}</span>${esc(t)}</button>`});
-  h+=`</div>`}
- h+=`<button class="go ${all||!n?"ready":""}" onclick="go('${s.id}')">行ってきます${all||!n?"！":""}</button>
+  c2+=`<div class="sec"><span>持ち物</span><span>${ch.size} / ${n}</span></div><div class="items">`;
+  s.items.forEach((t,i)=>{const on=ch.has(i);c2+=`<button class="it ${on?"on":""}" onclick="tog('${k}',${i})"><span class="ck">✓</span><span class="ic">${icon(t)}</span>${esc(t)}</button>`});
+  c2+=`</div>`}
+ c2+=`<button class="go ${all||!n?"ready":""}" onclick="go('${s.id}')">行ってきます${all||!n?"！":""}</button>
  <div class="hint">${n&&!all?"持ち物を全部タッチしてね":""}</div>`;
- return h}
+ return`<div class="cols"><div class="c1">${c1}</div><div class="c2">${c2}</div></div>`}
 
 function msgView(){
  const ms=allMsgs().filter(m=>new Date(m.at).toDateString()===new Date().toDateString()).slice(-8).reverse();
