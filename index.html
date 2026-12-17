@@ -133,9 +133,18 @@ const icon=t=>{for(const[r,e]of ICONS)if(r.test(t))return e;return"🎒"};
 let actx=null,unlocked=false,wl=null;
 const MSG={30:"出発の30分前だよ。そろそろ準備しよう",10:"あと10分で出発だよ。持ち物は大丈夫？",0:"出発の時間だよ。かぎを閉めたかな？ 行ってらっしゃい"};
 async function lock(){try{if("wakeLock"in navigator)wl=await navigator.wakeLock.request("screen")}catch(e){}}
-function sndUI(){if(isParent)return;$("snd").innerHTML=unlocked?`<div class="snd on">🔔 音ON</div>`:`<button class="snd">🔔 1回タッチして、音をONにしてね</button>`}
+let lastUI="";
+function sndUI(){
+ if(isParent)return;
+ const st=!unlocked?"off":(actx&&actx.state==="running"?"on":"stop");
+ if(st===lastUI)return;lastUI=st;
+ $("snd").innerHTML=st==="on"?`<button class="snd on" onclick="testSound()">🔔 音ON（タッチで音テスト）</button>`
+  :st==="stop"?`<button class="snd">🔕 音が止まっているよ。タッチしてね</button>`
+  :`<button class="snd">🔔 1回タッチして、音をONにしてね</button>`}
+window.testSound=()=>{if(actx){actx.resume();chime(2)}};
 function unlock(){
- if(unlocked||isParent)return;
+ if(isParent)return;
+ if(unlocked){if(actx&&actx.state!=="running")actx.resume().then(sndUI);return}
  try{
   actx=new(window.AudioContext||window.webkitAudioContext)();actx.resume();
   const o=actx.createOscillator(),g=actx.createGain();g.gain.value=0;o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+0.05);
@@ -144,6 +153,7 @@ function unlock(){
  }catch(e){}}
 function chime(cycles){
  if(!actx)return 0;
+ if(actx.state!=="running")actx.resume();
  const t0=actx.currentTime+0.05,parts=[[1,0.30],[2.4,0.20],[4.1,0.12]];
  for(let k=0;k<cycles;k++)for(let j=0;j<10;j++){
   const t=t0+k*1.0+j*0.06;
@@ -166,7 +176,7 @@ function check(){
    if(localStorage.getItem(k))continue;
    try{localStorage.setItem(k,"1")}catch(e){}
    announce(MSG[th],{30:3,10:5,0:10}[th]);break}}}
-document.addEventListener("pointerdown",unlock);
+["pointerdown","touchend","click"].forEach(ev=>document.addEventListener(ev,unlock));
 document.addEventListener("visibilitychange",()=>{if(unlocked&&document.visibilityState==="visible")lock()});
 
 window.tog=(k,i)=>{const c=new Set((D.checks||{})[k]||[]);c.has(i)?c.delete(i):c.add(i);D.checks={...D.checks,[k]:[...c]};render();save({checks:{[k]:[...c]}})};
@@ -242,5 +252,5 @@ function render(){
  $("st").innerHTML=statusView();$("ls").innerHTML=listView()}
 
 onSnapshot(ref,s=>{D={schedules:[],checks:{},departed:{},...(s.data()||{})};render()},e=>{$("app").innerHTML=`<p>データベースにつながりません。Firestoreのルールを確認してください。</p>`});
-setInterval(render,15000);setInterval(check,10000);sndUI();render();
+setInterval(render,15000);setInterval(check,10000);setInterval(sndUI,3000);sndUI();render();
 </script></body></html>
