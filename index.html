@@ -280,7 +280,7 @@ function render(){
   <select id="from" style="margin-bottom:10px"><option>ママ</option><option>パパ</option></select>
   <div class="chips"><button class="chip" onclick="msg('そろそろ準備してね')">そろそろ準備してね</button><button class="chip" onclick="msg('鍵を忘れずに')">鍵を忘れずに</button><button class="chip" onclick="msg('行ってらっしゃい')">行ってらっしゃい</button></div>
   <div class="row"><input id="free" placeholder="ひとことメッセージ"><button class="btn" onclick="sendFree()">送る</button></div><div class="mut" id="ok" style="margin-top:6px;min-height:18px"></div></div>
-  <div class="card"><h3>送ったメッセージ</h3><div id="msgs"></div></div>
+  <details class="card"><summary><span>送ったメッセージ <span id="mb"></span></span></summary><div id="msgs"></div></details>
   <div class="card"><h3>今日だけの予定（すぐ反映）</h3>
   <div class="row"><input id="n2" placeholder="名前（例：歯医者）" style="flex:2"><input id="t2" type="time" style="flex:1"></div>
   <input id="i2" placeholder="持ち物（読点かスペースで区切る）" style="margin-top:8px">
@@ -292,7 +292,8 @@ function render(){
   <button class="btn" style="width:100%;margin-top:10px" onclick="add()">追加</button><div class="err" id="err"></div></details>
   <details class="card"><summary>登録済みの予定</summary><div id="ls"></div></details>`;
   $("from").value=localStorage.getItem("from")||"ママ"}
- $("st").innerHTML=statusView();$("msgs").innerHTML=msgView();$("ls").innerHTML=listView()}
+ $("st").innerHTML=statusView();$("msgs").innerHTML=msgView();
+ {const n=allMsgs().filter(m=>new Date(m.at).toDateString()===new Date().toDateString()&&!(D.acks||{})[m.at]).length;$("mb").innerHTML=n?`<span class="tag ng">未確認 ${n}</span>`:""}$("ls").innerHTML=listView()}
 
 onSnapshot(ref,s=>{D={schedules:[],checks:{},departed:{},returned:{},acks:{},...(s.data()||{})};render();first=false},e=>{$("app").innerHTML=`<p>データベースにつながりません。Firestoreのルールを確認してください。</p>`});
 setInterval(render,15000);setInterval(check,10000);setInterval(sndUI,3000);sndUI();render();
