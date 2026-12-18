@@ -106,7 +106,7 @@ html.l .it .ic{font-size:22px}.it .ck{width:18px;height:18px;top:4px;right:4px;f
 html.l .go{margin-top:6px;padding:9px;font-size:19px;border-radius:16px}
 html.l .hint{display:none}
 html.l .out{display:none}
-html.l .back{padding:12px;font-size:20px;margin:0 0 6px;border-radius:16px}
+html.l .back{padding:12px;font-size:20px;margin:8px 0 0;border-radius:16px}
 html.l .bye{padding:16px 8px}.bye .em{font-size:44px}.bye p{font-size:22px;margin-top:8px}
 html.l .snd{padding:6px;font-size:13px;margin-bottom:4px}
 html.l .snd.need{font-size:16px;padding:10px 8px;line-height:1.3;margin-bottom:6px}
@@ -296,7 +296,7 @@ function childView(){
   ob=`<div class="out"><div class="lab">お出かけ中</div><div class="nm2">${esc(out.map(x=>x.name).join("、"))}</div><div class="mut">${dp(out[0])} に出発</div></div><button class="back" onclick="back()">ただいま！</button>`;
   const o=out[out.length-1],dm=nowMin()-mins(dp(o));
   if(dm>=0&&dm<=5)ob+=`<button class="undo" onclick="undoGo()">間違えて押した？ 行ってきますを取り消す</button>`}
- const L=document.documentElement.classList.contains("l"),pack=()=>L?`<div class="cols"><div class="c1">${tp}${sc}${ob}${mg}${acc}</div><div class="c2">${c2}</div></div>`:`<div class="cols"><div class="c1">${tp}${mg}${sc}</div><div class="c2">${ob}${c2}${acc}</div></div>`;
+ const L=document.documentElement.classList.contains("l"),pack=()=>L?`<div class="cols"><div class="c1">${tp}${sc}${mg}${acc}</div><div class="c2">${c2}${ob}</div></div>`:`<div class="cols"><div class="c1">${tp}${mg}${sc}</div><div class="c2">${ob}${c2}${acc}</div></div>`;
  if(!s){
   if(out.length)c2=`<div class="hint">帰ってきたら「ただいま」を押してね</div>`;
   else c2=ts.length?`<div class="bye"><div class="em">🏠</div><p>今日もお疲れさま</p></div>`
