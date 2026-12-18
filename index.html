@@ -257,6 +257,9 @@ function childView(){
  if(ts.length){
   c1+=`<div class="today"><h2>本日のスケジュール</h2>`+ts.map(x=>{const cur=s&&x.id===s.id;
    return`<div class="trow ${dp(x)?"done":cur?"now":""}"><span class="tm">${x.time}</span><span class="tn">${esc(x.name)}</span><span class="tg">${rt(x)?"帰宅済み":dp(x)?"お出かけ中":cur?"次の予定":"この後"}</span></div>`}).join("")+`</div>`}
+ {const dis2=dismissed(),ac=D.acks||{},done=allMsgs().filter(m=>new Date(m.at).toDateString()===d.toDateString()&&(ac[m.at]||dis2.includes(m.at))).reverse();
+  if(done.length){const hm=m=>{const t=new Date(m.at);return pad(t.getHours())+":"+pad(t.getMinutes())};
+   c1+=`<details class="card" ${window.accOpen?"open":""} ontoggle="window.accOpen=this.open"><summary>確認済みのメッセージ（${done.length}）</summary>`+done.map(m=>`<div class="li"><div style="min-width:0"><div class="mut">${who(m.from)}　${hm(m)}</div>${esc(m.text)}</div><span class="tag ok">OK‼️ ${ac[m.at]||""}</span></div>`).join("")+`</details>`}}
  if(out.length){
   c1+=`<div class="out"><div class="lab">お出かけ中</div><div class="nm2">${esc(out.map(x=>x.name).join("、"))}</div><div class="mut">${dp(out[0])} に出発</div></div><button class="back" onclick="back()">ただいま！</button>`}
  if(!s){
