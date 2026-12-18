@@ -76,11 +76,14 @@ button{cursor:pointer}
 .bye small{color:var(--mut);font-size:16px}
 
 .snd{display:block;width:100%;margin:0 0 8px;padding:10px;border-radius:14px;border:1px dashed var(--ac);background:var(--acbg);color:var(--acd);font-size:15px;font-weight:600;text-align:center}
+.snd.need{border:none;background:#D9480F;color:#fff;font-size:22px;font-weight:700;line-height:1.4;padding:16px 10px;border-radius:18px;margin:0 0 10px;animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(217,72,15,.45)}50%{transform:scale(1.02);box-shadow:0 0 0 8px rgba(217,72,15,0)}}
 .snd.on{width:auto;display:inline-block;border:none;padding:3px 10px;font-size:12px;margin:0 0 4px}
 .out{background:var(--card);border:1px solid var(--bd);border-radius:var(--r);padding:12px 14px;margin:8px 0 10px}
 .out .nm2{font-size:22px;font-weight:700}
 .out .lab{font-size:13px;color:var(--mut)}
 .okb{background:var(--ac);color:#fff;border-radius:12px;padding:8px 14px;font-size:18px;font-weight:700;white-space:nowrap}
+.undo{display:block;width:100%;margin:0 0 10px;padding:10px;border-radius:14px;border:1px solid var(--bd);background:transparent;color:var(--mut);font-size:14px}
 .back{width:100%;margin:0 0 12px;padding:20px;border-radius:var(--r);border:none;background:var(--ac);color:#fff;font-size:24px;font-weight:700}
 .back:active{transform:scale(.98)}
 .tags{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
@@ -107,6 +110,8 @@ button{cursor:pointer}
  .back{padding:12px;font-size:20px;margin:0 0 6px;border-radius:16px}
  .bye{padding:16px 8px}.bye .em{font-size:44px}.bye p{font-size:22px;margin-top:8px}
  .snd{padding:6px;font-size:13px;margin-bottom:4px}
+ .snd.need{font-size:16px;padding:10px 8px;line-height:1.3;margin-bottom:6px}
+ .snd.need br{display:none}
 }
 /* ---------- parent ---------- */
 h1{font-size:22px;margin:0 0 2px}
@@ -144,7 +149,7 @@ details.card[open] summary{margin-bottom:12px}
 <div id="app"></div>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getFirestore,doc,onSnapshot,setDoc,arrayUnion} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,doc,onSnapshot,setDoc,arrayUnion,deleteField} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const app=initializeApp({apiKey:"AIzaSyAIW_duZIxIfrh3Kjel57NLEt7tRYTsP70",authDomain:"matsu-family.firebaseapp.com",projectId:"matsu-family",storageBucket:"matsu-family.firebasestorage.app",messagingSenderId:"199422490559",appId:"1:199422490559:web:4092d6801b30d29253530a"});
 const ref=doc(getFirestore(app),"families","main");
 const isParent=location.hash==="#parent";
@@ -176,9 +181,17 @@ function sndUI(){
  const st=!unlocked?"off":(actx&&actx.state==="running"?"on":"stop");
  if(st===lastUI)return;lastUI=st;
  $("snd").innerHTML=st==="on"?`<button class="snd on" onclick="testSound()">🔔 音ON（タッチで音テスト）</button>`
-  :st==="stop"?`<button class="snd">🔕 音が止まっているよ。タッチしてね</button>`
-  :`<button class="snd">🔔 1回タッチして、音をONにしてね</button>`}
+  :st==="stop"?`<button class="snd need">🔕 音が止まっているよ<br>ここをタッチ！</button>`
+  :`<button class="snd need">🔔 ここをタッチして<br>音をONにしてね</button>`}
 window.dismissMsg=at=>{try{const a=JSON.parse(localStorage.getItem("dis2")||"[]");a.push(at);localStorage.setItem("dis2",JSON.stringify(a.slice(-50)))}catch(e){}const t=nowStr();D.acks={...D.acks,[at]:t};render();save({acks:{[at]:t}})};
+window.undoGo=()=>{
+ const o=todays().filter(x=>(D.departed||{})[key(x)]&&!(D.returned||{})[key(x)]).pop();if(!o)return;
+ if(!confirm("「行ってきます」を取り消しますか？"))return;
+ const nd={...D.departed};delete nd[key(o)];D.departed=nd;render();save({departed:{[key(o)]:deleteField()}})};
+window.undoBack=id=>{
+ const x=D.schedules.find(v=>v.id===id);if(!x)return;
+ if(!confirm("「"+x.name+"」の帰宅を取り消しますか？"))return;
+ const nr={...D.returned};delete nr[key(x)];D.returned=nr;render();save({returned:{[key(x)]:deleteField()}})};
 window.back=()=>{const v={};todays().forEach(x=>{if((D.departed||{})[key(x)]&&!(D.returned||{})[key(x)])v[key(x)]=nowStr()});if(!Object.keys(v).length)return;D.returned={...D.returned,...v};render();save({returned:v})};
 window.addToday=()=>{
  const name=$("n2").value.trim(),time=$("t2").value;
@@ -261,10 +274,12 @@ function childView(){
   if(done.length){const hm=m=>{const t=new Date(m.at);return pad(t.getHours())+":"+pad(t.getMinutes())};
    c1+=`<details class="card" ${window.accOpen?"open":""} ontoggle="window.accOpen=this.open"><summary>確認済みのメッセージ（${done.length}）</summary>`+done.map(m=>`<div class="li"><div style="min-width:0"><div class="mut">${who(m.from)}　${hm(m)}</div>${esc(m.text)}</div><span class="tag ok">OK‼️ ${ac[m.at]||""}</span></div>`).join("")+`</details>`}}
  if(out.length){
-  c1+=`<div class="out"><div class="lab">お出かけ中</div><div class="nm2">${esc(out.map(x=>x.name).join("、"))}</div><div class="mut">${dp(out[0])} に出発</div></div><button class="back" onclick="back()">ただいま！</button>`}
+  c1+=`<div class="out"><div class="lab">お出かけ中</div><div class="nm2">${esc(out.map(x=>x.name).join("、"))}</div><div class="mut">${dp(out[0])} に出発</div></div><button class="back" onclick="back()">ただいま！</button>`;
+  const o=out[out.length-1],dm=nowMin()-mins(dp(o));
+  if(dm>=0&&dm<=5)c1+=`<button class="undo" onclick="undoGo()">間違えて押した？ 行ってきますを取り消す</button>`}
  if(!s){
   if(out.length)c1+=`<div class="hint">帰ってきたら「ただいま」を押してね</div>`;
-  else c2=ts.length?`<div class="bye"><div class="em">🏠</div><p>今日もお疲れさま</p><small>ゆっくり休んでね</small></div>`
+  else c2=ts.length?`<div class="bye"><div class="em">🏠</div><p>今日もお疲れさま</p></div>`
         :`<div class="bye"><div class="em">🏠</div><p>今日は予定がないよ</p><small>ゆっくり過ごしてね</small></div>`;
   return`<div class="cols"><div class="c1">${c1}</div><div class="c2">${c2}</div></div>`}
  const k=key(s),left=mins(s.time)-nowMin(),ch=new Set((D.checks||{})[k]||[]);
@@ -290,7 +305,7 @@ function statusView(){
   const late=!dep&&nowMin()>mins(s.time);
   const ret=(D.returned||{})[k];
   const tag=dep?`<span class="tags"><span class="tag ok">出発 ${dep}</span>${ret?`<span class="tag ok">帰宅 ${ret}</span>`:`<span class="tag">お出かけ中</span>`}</span>`:late?`<span class="tag ng">出発時刻を過ぎています</span>`:`<span class="tag">準備中</span>`;
-  return`<div class="card"><div class="st"><b>${esc(s.name)}　${s.time}</b>${tag}</div><div class="bar"><i style="width:${n?Math.round(c/n*100):0}%"></i></div><div class="mut">持ち物チェック ${c} / ${n}</div></div>`}).join("")}
+  return`<div class="card"><div class="st"><b>${esc(s.name)}　${s.time}</b>${tag}</div><div class="bar"><i style="width:${n?Math.round(c/n*100):0}%"></i></div><div class="mut">持ち物チェック ${c} / ${n}</div>${ret?`<button class="btn line" style="margin-top:8px;padding:6px 12px;font-size:13px" onclick="undoBack('${s.id}')">帰宅を取り消す</button>`:""}</div>`}).join("")}
 
 function listView(){
  return(D.schedules||[]).filter(s=>!s.date||s.date>=today()).map(s=>`<div class="li"><div><b>${esc(s.name)}</b>　${s.time}<div class="mut">${s.date?(s.date===today()?"今日だけ":s.date.slice(5).replace("-","/")+"のみ"):s.days.map(x=>DN[x]).join("・")}／${esc(s.items.join("、"))}</div></div><button class="btn line" onclick="del('${s.id}')">削除</button></div>`).join("")||`<p class="mut" style="margin:0">まだ登録がありません</p>`}
