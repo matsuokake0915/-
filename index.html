@@ -106,7 +106,7 @@ html.l .it .ic{font-size:22px}.it .ck{width:18px;height:18px;top:4px;right:4px;f
 html.l .go{margin-top:6px;padding:9px;font-size:19px;border-radius:16px}
 html.l .hint{display:none}
 html.l .out{display:none}
-html.l .back{padding:12px;font-size:20px;margin:8px 0 0;border-radius:16px}
+html.l .back{padding:12px;font-size:20px;margin:8px 0 0;border-radius:16px}html.l .c2 .back{padding:34px 12px;font-size:28px;margin:0 0 10px}html.l .undo{font-size:14px;padding:12px}
 html.l .bye{padding:16px 8px}.bye .em{font-size:44px}.bye p{font-size:22px;margin-top:8px}
 html.l .snd{padding:6px;font-size:13px;margin-bottom:4px}
 html.l .snd.need{font-size:16px;padding:10px 8px;line-height:1.3;margin-bottom:6px}
@@ -174,14 +174,14 @@ const who=f=>f==="パパ"?"パパ🙋🏻‍♂️":f==="ママ"?"ママ💁🏻
 const icon=t=>{for(const[r,e]of ICONS)if(r.test(t))return e;return"🎒"};
 
 let actx=null,unlocked=false,wl=null;
-const MSG={30:"出発の30分前だよ。そろそろ準備しよう",10:"あと10分で出発だよ。持ち物は大丈夫？",0:"出発の時間だよ。鍵を閉めたかな？ 行ってらっしゃい"};
+const MSG={5:"あと5分だよ。くつをはいて、もうすぐ出発だよ",30:"出発の30分前だよ。そろそろ準備しよう",10:"あと10分で出発だよ。持ち物は大丈夫？",0:"出発の時間だよ。鍵を閉めたかな？ 行ってらっしゃい"};
 async function lock(){try{if("wakeLock"in navigator)wl=await navigator.wakeLock.request("screen")}catch(e){}}
 let lastUI="";
 function sndUI(){
  if(isParent)return;
  const st=!unlocked?"off":(actx&&actx.state==="running"?"on":"stop");
  if(st===lastUI)return;lastUI=st;
- $("snd").innerHTML=st==="on"?`<button class="snd on" onclick="testSound()">🔔 音ON（タッチで音テスト）</button>`
+ $("snd").innerHTML=st==="on"?`<button class="snd on" onclick="testSound()">🔔 音ON（タッチで音と声のテスト）</button>`
   :st==="stop"?`<button class="snd need">🔕 音が止まっているよ<br>ここをタッチ！</button>`
   :`<button class="snd need">🔔 ここをタッチして<br>音をONにしてね</button>`}
 window.dismissMsg=at=>{try{const a=JSON.parse(localStorage.getItem("dis2")||"[]");a.push(at);localStorage.setItem("dis2",JSON.stringify(a.slice(-50)))}catch(e){}const t=nowStr();D.acks={...D.acks,[at]:t};render();save({acks:{[at]:t}})};
@@ -205,7 +205,7 @@ window.addToday=()=>{
  $("n2").value="";$("i2").value="";$("t2").value="";
  const o=$("ok2");o.textContent=(tm?"明日":"今日")+"の予定に追加しました";setTimeout(()=>o.textContent="",2500)};
 window.sendFree=()=>msg($("free").value.trim());
-window.testSound=()=>{if(actx){actx.resume();chime(2)}};
+window.testSound=()=>{if(actx){actx.resume();announce("音のテストです。聞こえますか？",2)}};
 function unlock(){
  if(isParent)return;
  if(unlocked){if(actx&&actx.state!=="running")actx.resume().then(sndUI);return}
@@ -217,7 +217,7 @@ function unlock(){
    const a=new Audio(URL.createObjectURL(new Blob([b],{type:"audio/wav"})));a.loop=true;a.setAttribute("playsinline","");a.play().catch(()=>{});window.__keep=a}catch(e){}
   actx=new(window.AudioContext||window.webkitAudioContext)();actx.resume();
   const o=actx.createOscillator(),g=actx.createGain();g.gain.value=0;o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+0.05);
-  if("speechSynthesis"in window){const u=new SpeechSynthesisUtterance(" ");u.volume=0;speechSynthesis.speak(u)}
+  if("speechSynthesis"in window){const u=new SpeechSynthesisUtterance("あ");u.lang="ja-JP";u.volume=0;speechSynthesis.speak(u);speechSynthesis.getVoices()}
   unlocked=true;lock();sndUI();
  }catch(e){}}
 function chime(cycles){
@@ -232,19 +232,27 @@ function chime(cycles){
    g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.16);
    o.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+0.18)})}
  return cycles*1.0}
+function say(text){
+ if(!("speechSynthesis"in window))return;
+ const ss=speechSynthesis;
+ try{ss.resume()}catch(e){}
+ const go=()=>{try{const u=new SpeechSynthesisUtterance(text);u.lang="ja-JP";u.rate=0.95;u.volume=1;
+  const v=ss.getVoices().find(v=>v.lang&&v.lang.replace("_","-").toLowerCase().startsWith("ja"));if(v)u.voice=v;
+  ss.speak(u)}catch(e){}};
+ if(ss.speaking||ss.pending){ss.cancel();setTimeout(go,300)}else go()}
 function announce(text,times){
  const d=chime(times);
- setTimeout(()=>{if("speechSynthesis"in window){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang="ja-JP";u.rate=0.95;speechSynthesis.speak(u)}},d*1000+100)}
+ setTimeout(()=>say(text),d*1000+300)}
 function check(){
  if(isParent||!unlocked)return;
  const s=todays().find(x=>!(D.departed||{})[key(x)]);if(!s)return;
  const left=mins(s.time)-nowMin();
- for(const th of [30,10,0]){
+ for(const th of [30,10,5,0]){
   if(left<=th&&left>th-3){
    const k="al_"+key(s)+"_"+th;
    if(localStorage.getItem(k))continue;
    try{localStorage.setItem(k,"1")}catch(e){}
-   announce(MSG[th],{30:3,10:5,0:10}[th]);break}}}
+   announce(MSG[th],{30:3,10:5,5:4,0:10}[th]);break}}}
 ["pointerdown","touchend","click"].forEach(ev=>document.addEventListener(ev,unlock));
 document.addEventListener("visibilitychange",()=>{if(unlocked&&document.visibilityState==="visible")lock()});
 
@@ -299,7 +307,7 @@ function childView(){
   const o=out[out.length-1],dm=nowMin()-mins(dp(o));
   if(dm>=0&&dm<=5)ob+=`<button class="undo" onclick="undoGo()">間違えて押した？ 行ってきますを取り消す</button>`}
  const L=document.documentElement.classList.contains("l"),pack=()=>L?`<div class="cols"><div class="c1">${tp}${sc}${mg}${acc}</div><div class="c2">${c2}${ob}</div></div>`:`<div class="cols"><div class="c1">${tp}${mg}${sc}</div><div class="c2">${ob}${c2}${acc}</div></div>`;
- if(!s){
+ if(!s||out.length){
   if(out.length)c2=`<div class="hint">帰ってきたら「ただいま」を押してね</div>`;
   else c2=ts.length?`<div class="bye"><div class="em">🏠</div><p>${d.getHours()<11?"おはよう！":"今日もお疲れさま"}</p></div>`
         :`<div class="bye"><div class="em">🏠</div><p>${d.getHours()<11?"おはよう！":""}今日は予定がないよ</p><small>ゆっくり過ごしてね</small></div>`;
